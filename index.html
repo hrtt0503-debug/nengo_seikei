@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#F8FAFC">
+<title>政経 年号マスター（軽量テスト版・全9分野）</title>
+<style>
+  :root {
+    --bg: #F8FAFC; --card: #FFFFFF; --text: #0F172A; --muted: #64748B;
+    --border: #E2E8F0; --accent: #2563EB; --accent-bg: #EFF6FF;
+    --ok: #059669; --ok-bg: #ECFDF5; --ng: #E11D48; --ng-bg: #FFF1F2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 14px; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 680px; margin: 0 auto; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; margin-bottom: 12px;
+  }
+  h1 { font-size: 17px; margin: 0 0 4px; }
+  .sub { font-size: 12px; color: var(--muted); margin: 0; }
+  .nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 12px 0; }
+  .nav button {
+    padding: 8px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--card); font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .nav button.active { background: var(--text); color: #fff; border-color: var(--text); }
+  .hidden { display: none; }
+  select, button.primary, button.secondary {
+    font: inherit; border-radius: 10px; cursor: pointer;
+  }
+  select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); background: var(--bg); margin: 8px 0 12px; }
+  button.primary {
+    width: 100%; padding: 11px; border: none; background: var(--accent);
+    color: #fff; font-weight: 700; font-size: 14px;
+  }
+  button.secondary {
+    padding: 7px 12px; border: 1px solid var(--border); background: var(--card);
+    font-size: 12px; font-weight: 600;
+  }
+  .year { font-size: 28px; font-weight: 700; color: var(--accent); text-align: center; margin: 8px 0; }
+  .event { font-size: 17px; font-weight: 700; text-align: center; margin: 8px 0 12px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .grid3 button { padding: 10px 6px; border-radius: 10px; font-weight: 700; border: 1px solid var(--border); cursor: pointer; }
+  .r1 { background: var(--ng-bg); color: var(--ng); }
+  .r2 { background: #FFFBEB; color: #B45309; }
+  .r3 { background: var(--ok-bg); color: var(--ok); }
+  .tl-item { width: 100%; text-align: left; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); margin-bottom: 8px; cursor: pointer; }
+  .tl-item.sel { border-color: var(--accent); background: var(--accent-bg); font-weight: 700; }
+  .rs-row { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; background: var(--card); }
+  .mask { background: #DC2626; color: #DC2626; border-radius: 6px; padding: 2px 6px; cursor: pointer; user-select: none; }
+  .reveal { background: #FEF2F2; color: #991B1B; border: 1px dashed #FCA5A5; border-radius: 6px; padding: 2px 6px; cursor: pointer; }
+  .meta { font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>政経 年号マスター（軽量テスト版）</h1>
+    <p class="sub">全9分野・<span id="qCount">0</span>問（GitHub Pages 動作確認用）</p>
+    <div class="nav">
+      <button id="tabHome" class="active" type="button">ホーム</button>
+      <button id="tabQuiz" type="button">並び替え</button>
+      <button id="tabList" type="button">赤シート</button>
+    </div>
+  </div>
+
+  <div id="viewHome" class="card">
+    <div class="meta">分野を選択してフラッシュカードを開始</div>
+    <select id="catSelect"></select>
+    <button id="startFcBtn" class="primary" type="button">フラッシュカードを開始</button>
+    <div id="fcBox" class="hidden" style="margin-top:16px;border-top:1px solid var(--border);padding-top:14px;">
+      <div id="fcMeta" class="meta"></div>
+      <div id="fcEvent" class="event"></div>
+      <button id="toggleAnsBtn" class="secondary" type="button">答えを表示</button>
+      <div id="fcBack" class="hidden">
+        <div id="fcYear" class="year"></div>
+        <p id="fcDesc" class="sub" style="color:var(--text);"></p>
+        <div class="grid3">
+          <button class="r1" data-rate="1" type="button">Lv.1 苦手</button>
+          <button class="r2" data-rate="2" type="button">Lv.2 もう少し</button>
+          <button class="r3" data-rate="3" type="button">Lv.3 完璧</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="viewQuiz" class="card hidden">
+    <div class="meta" style="margin-bottom:8px;">古い順に4つタップして並べてください（<span id="quizScore">0/0</span>）</div>
+    <div id="quizChoices"></div>
+    <button id="submitQuizBtn" class="primary" type="button" disabled>解答する</button>
+    <div id="quizResult" class="meta" style="margin-top:10px;font-weight:700;"></div>
+  </div>
+
+  <div id="viewList" class="card hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <span class="meta">年号をタップでめくり／隠す</span>
+      <button id="resetMaskBtn" class="secondary" type="button">すべて隠す</button>
+    </div>
+    <div id="rsContainer"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const CATS = [
+    '日本の政治史・歴代首相', '日本の法律・制度', '日本の訴訟・判例',
+    '国際条約・人権', '国際機関・経済協力機構', '日本経済史・国際通貨',
+    '国際紛争・中東情勢', '冷戦史・核軍縮', '世界の環境問題'
+  ];
+  // [id, year, event, catIdx, desc]
+  const Q = [
+    [1, 1946, '日本国憲法公布', 0, '11月3日公布。国民主権・基本的人権・平和主義。'],
+    [2, 1955, '55年体制の成立', 0, '自由民主党結成と社会党統一。'],
+    [3, 1947, '労働基準法制定', 1, '労働条件の最低基準を規定。'],
+    [4, 1999, '地方分権一括法成立', 1, '機関委任事務を廃止し自治事務等へ再編。'],
+    [5, 1973, '尊属殺人重罰規定違憲判決', 2, '最高裁初の法令違憲判決。'],
+    [6, 1997, '愛媛玉串料訴訟最高裁判決', 2, '政教分離原則違反として初の違憲判決。'],
+    [7, 1948, '世界人権宣言採択', 3, '国連総会で採択。'],
+    [8, 1966, '国際人権規約採択', 3, '社会権規約・自由権規約を採択。'],
+    [9, 1945, '国際連合発足', 4, '国連憲章発効。'],
+    [10, 1993, 'EU（欧州連合）発足', 4, 'マーストリヒト条約発効。'],
+    [11, 1949, 'ドッジ・ライン実施', 5, '1ドル＝360円の単一為替レート設定。'],
+    [12, 1985, 'プラザ合意', 5, 'ドル高是正の協調介入。'],
+    [13, 1948, 'イスラエル建国・第一次中東戦争', 6, 'パレスチナ分割決議後に勃発。'],
+    [14, 1993, 'オスロ合意', 6, 'パレスチナ暫定自治宣言。'],
+    [15, 1962, 'キューバ危機', 7, '米ソ核対立が激化。'],
+    [16, 1989, 'ベルリンの壁崩壊', 7, '東西分断の象徴が崩壊。'],
+    [17, 1997, '京都議定書採択', 8, 'COP3で温室効果ガス削減義務を規定。'],
+    [18, 2015, 'パリ協定採択', 8, 'COP21で気温上昇抑制目標を合意。']
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const mastery = {};
+  const revealed = new Set();
+  let fcPool = [], fcIdx = 0, fcAnsShown = false;
+  let quizItems = [], selected = [], qTotal = 0, qOk = 0;
+
+  function showTab(name) {
+    $('viewHome').classList.toggle('hidden', name !== 'home');
+    $('viewQuiz').classList.toggle('hidden', name !== 'quiz');
+    $('viewList').classList.toggle('hidden', name !== 'list');
+    $('tabHome').classList.toggle('active', name === 'home');
+    $('tabQuiz').classList.toggle('active', name === 'quiz');
+    $('tabList').classList.toggle('active', name === 'list');
+    if (name === 'quiz') buildQuiz();
+    if (name === 'list') renderList();
+  }
+
+  function renderFc() {
+    const item = fcPool[fcIdx % fcPool.length];
+    const lv = mastery[item[0]] || 0;
+    $('fcMeta').textContent = CATS[item[3]] + ' / 習熟度: Lv.' + lv;
+    $('fcEvent').textContent = item[2];
+    $('fcYear').textContent = item[1] + '年';
+    $('fcDesc').textContent = item[4];
+    fcAnsShown = false;
+    $('fcBack').classList.add('hidden');
+    $('fcBox').classList.remove('hidden');
+  }
+
+  function buildQuiz() {
+    selected = [];
+    $('quizResult').textContent = '';
+    const copy = Q.slice().sort(() => Math.random() - 0.5);
+    const picked = [];
+    const years = new Set();
+    for (const item of copy) {
+      if (!years.has(item[1])) { years.add(item[1]); picked.push(item); }
+      if (picked.length === 4) break;
+    }
+    quizItems = picked;
+    renderQuizChoices();
+  }
+
+  function renderQuizChoices() {
+    $('quizChoices').innerHTML = quizItems.map((it) => {
+      const ord = selected.indexOf(it[0]);
+      const cls = ord !== -1 ? 'tl-item sel' : 'tl-item';
+      const prefix = ord !== -1 ? '[' + (ord + 1) + '] ' : '[ ] ';
+      return '<button type="button" class="' + cls + '" data-id="' + it[0] + '">' + prefix + it[2] + '</button>';
+    }).join('');
+    $('submitQuizBtn').disabled = selected.length !== 4;
+  }
+
+  function renderList() {
+    const sorted = Q.slice().sort((a, b) => a[1] - b[1]);
+    $('rsContainer').innerHTML = sorted.map((it) => {
+      const cls = revealed.has(it[0]) ? 'reveal' : 'mask';
+      return '<div class="rs-row"><span class="' + cls + '" data-rs="' + it[0] + '">' + it[1] + '年</span> <strong>' + it[2] + '</strong><div class="meta">' + CATS[it[3]] + '</div></div>';
+    }).join('');
+  }
+
+  $('qCount').textContent = Q.length;
+  $('catSelect').innerHTML = '<option value="all">全9分野（' + Q.length + '問）</option>' +
+    CATS.map((c, i) => '<option value="' + i + '">' + c + '</option>').join('');
+
+  $('tabHome').addEventListener('click', () => showTab('home'));
+  $('tabQuiz').addEventListener('click', () => showTab('quiz'));
+  $('tabList').addEventListener('click', () => showTab('list'));
+
+  $('startFcBtn').addEventListener('click', () => {
+    const v = $('catSelect').value;
+    fcPool = v === 'all' ? Q.slice() : Q.filter((it) => it[3] === Number(v));
+    fcIdx = 0;
+    renderFc();
+  });
+
+  $('toggleAnsBtn').addEventListener('click', () => {
+    fcAnsShown = !fcAnsShown;
+    $('fcBack').classList.toggle('hidden', !fcAnsShown);
+  });
+
+  $('fcBack').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-rate]');
+    if (!btn) return;
+    const item = fcPool[fcIdx % fcPool.length];
+    mastery[item[0]] = Number(btn.dataset.rate);
+    fcIdx++;
+    renderFc();
+  });
+
+  $('quizChoices').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-id]');
+    if (!btn) return;
+    const id = Number(btn.dataset.id);
+    const pos = selected.indexOf(id);
+    if (pos !== -1) selected.splice(pos, 1);
+    else if (selected.length < 4) selected.push(id);
+    renderQuizChoices();
+  });
+
+  $('submitQuizBtn').addEventListener('click', () => {
+    const answer = quizItems.slice().sort((a, b) => a[1] - b[1]).map((it) => it[0]);
+    const ok = answer.every((id, i) => id === selected[i]);
+    qTotal++;
+    if (ok) qOk++;
+    $('quizScore').textContent = qOk + '/' + qTotal;
+    $('quizResult').textContent = (ok ? '正解！ ' : '不正解。 ') +
+      answer.map((id) => {
+        const it = Q.find((x) => x[0] === id);
+        return it[1] + '年:' + it[2];
+      }).join(' → ');
+  });
+
+  $('rsContainer').addEventListener('click', (e) => {
+    const el = e.target.closest('[data-rs]');
+    if (!el) return;
+    const id = Number(el.dataset.rs);
+    if (revealed.has(id)) revealed.delete(id);
+    else revealed.add(id);
+    renderList();
+  });
+
+  $('resetMaskBtn').addEventListener('click', () => {
+    revealed.clear();
+    renderList();
+  });
+})();
+</script>
+</body>
+</html>
