@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F8FAFC">
-<title>政経 年号マスター（段階投入 第2弾・162問）</title>
+<title>政経 年号マスター（改善版・162問）</title>
 <style>
   :root {
     --bg: #F8FAFC; --card: #FFFFFF; --text: #0F172A; --sub: #475569; --muted: #64748B;
@@ -18,7 +18,7 @@
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
     line-height: 1.5;
   }
-  .wrap { max-width: 720px; margin: 0 auto; padding-bottom: 56px; }
+  .wrap { max-width: 720px; margin: 0 auto; padding-bottom: 84px; }
   .card {
     background: var(--card); border: 1px solid var(--border);
     border-radius: 14px; padding: 16px; margin-bottom: 12px;
@@ -32,11 +32,12 @@
   }
   .nav button.active { background: var(--text); color: #fff; border-color: var(--text); }
   .hidden { display: none !important; }
-  select, input, button.primary, button.secondary { font: inherit; border-radius: 10px; }
-  select, input {
+  select, input, textarea, button.primary, button.secondary { font: inherit; border-radius: 10px; }
+  select, input, textarea {
     width: 100%; padding: 9px 10px; border: 1px solid var(--border);
     background: var(--bg); color: var(--text); margin-bottom: 10px;
   }
+  textarea { min-height: 68px; font-size: 12px; }
   button.primary {
     width: 100%; padding: 11px; border: none; background: var(--accent);
     color: #fff; font-weight: 700; font-size: 14px; cursor: pointer;
@@ -64,6 +65,7 @@
   .reveal { background: #FEF2F2; color: #991B1B; border: 1px dashed #FCA5A5; border-radius: 6px; padding: 2px 6px; cursor: pointer; }
   .meta { font-size: 11px; color: var(--muted); }
   .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: #F1F5F9; color: var(--sub); }
+  .sync-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 </style>
 </head>
 <body>
@@ -71,8 +73,8 @@
   <div class="card">
     <div class="row-between">
       <div>
-        <h1>政経 年号マスター（段階投入 第2弾）</h1>
-        <p class="sub">全9分野・<span id="qCount">0</span>問（54問→162問へ拡充）</p>
+        <h1>政経 年号マスター（改善版）</h1>
+        <p class="sub">全9分野・<span id="qCount">0</span>問（案2トースト・引き継ぎ対応）</p>
       </div>
       <span class="badge" id="saveState">ローカル保存</span>
     </div>
@@ -104,6 +106,17 @@
         </div>
       </div>
     </div>
+
+    <details style="margin-top:18px;border-top:1px solid var(--border);padding-top:12px;">
+      <summary class="meta" style="cursor:pointer;font-weight:700;">記録の引き継ぎ（SEIKEI5 コード）</summary>
+      <div style="margin-top:10px;">
+        <div class="sync-grid">
+          <button id="exportBtn" class="secondary" type="button">コード書き出し</button>
+          <button id="importBtn" class="secondary" type="button">コード復元</button>
+        </div>
+        <textarea id="codeBox" placeholder="ここに SEIKEI5:... コードが表示されます（復元時は貼り付け）"></textarea>
+      </div>
+    </details>
   </div>
 
   <div id="viewQuiz" class="card hidden">
@@ -139,7 +152,6 @@
 
   // [id, year, event, catIdx, desc]（各分野18問・計162問）
   const Q = [
-    // 0: 日本の政治史・歴代首相 (18)
     [1,1945,'東久邇宮稔彦内閣成立',0,'戦後初の内閣。降伏文書調印に対応。'],
     [2,1946,'日本国憲法公布',0,'11月3日公布。国民主権・基本的人権・平和主義。'],
     [3,1947,'日本国憲法施行',0,'5月3日施行。立憲民主主義が発足。'],
@@ -159,7 +171,6 @@
     [17,2015,'平和安全法制成立',0,'限定的な集団的自衛権行使を法制化。'],
     [18,2018,'政治分野における男女共同参画推進法成立',0,'政党に候補者男女均等の努力義務を課す法律。'],
 
-    // 1: 日本の法律・制度 (18)
     [19,1945,'労働組合法制定',1,'労働三法の最初。団結権・団体交渉権を保障。'],
     [20,1947,'労働基準法制定',1,'労働条件の最低基準を規定。'],
     [21,1947,'地方自治法施行',1,'住民自治・団体自治と二元代表制を確立。'],
@@ -179,7 +190,6 @@
     [35,2018,'働き方改革関連法成立',1,'時間外労働の上限規制や同一労働同一賃金。'],
     [36,2022,'改正刑法成立（拘禁刑創設）',1,'懲役・禁錮を一本化。'],
 
-    // 2: 日本の訴訟・判例 (18)
     [37,1948,'死刑合憲判決（最高裁）',2,'憲法31条・36条に違反しないと判断。'],
     [38,1959,'砂川事件最高裁判決',2,'統治行為論を採用し日米安保条約の違憲審査を回避。'],
     [39,1960,'苫米地事件最高裁判決',2,'衆議院解散の効力を統治行為論で判断。'],
@@ -199,7 +209,6 @@
     [53,2008,'国籍法婚外子国籍取得差別違憲判決',2,'法の下の平等違反と判断。'],
     [54,2015,'女性の再婚禁止期間（100日超）違憲判決',2,'同日の夫婦同氏制は合憲判断。'],
 
-    // 3: 国際条約・人権 (18)
     [55,1648,'ウェストファリア条約締結',3,'近代主権国家体制の基礎を確立。'],
     [56,1928,'不戦条約（パリ不戦条約）調印',3,'国策の手段としての戦争を違法化。'],
     [57,1948,'世界人権宣言採択',3,'国連総会で採択。法的拘束力はなし。'],
@@ -219,7 +228,6 @@
     [71,2013,'武器貿易条約（ATT）採択',3,'通常兵器の国際取引に共通基準を導入。'],
     [72,2017,'核兵器禁止条約（TPNW）採択',3,'核兵器の開発・保有・使用を全面禁止。'],
 
-    // 4: 国際機関・経済協力機構 (18)
     [73,1920,'国際連盟発足',4,'本部ジュネーブ。全会一致制を採用。'],
     [74,1944,'ブレトンウッズ協定合意',4,'IMF・世界銀行（IBRD）設立の枠組み。'],
     [75,1945,'国際連合発足',4,'国連憲章発効。安保理常任理事国に拒否権。'],
@@ -239,7 +247,6 @@
     [89,2001,'中国のWTO加盟',4,'世界経済への統合が加速。'],
     [90,2020,'イギリスのEU離脱完了',4,'ブレグジット完了。EUは27か国へ。'],
 
-    // 5: 日本経済史・国際通貨 (18)
     [91,1929,'世界恐慌の発生',5,'NY株式市場の大暴落。ブロック経済化へ。'],
     [92,1933,'ニューディール政策開始',5,'修正資本主義の先駆け。'],
     [93,1946,'傾斜生産方式の開始',5,'石炭・鉄鋼に資源を重点配分。'],
@@ -259,7 +266,6 @@
     [107,2008,'リーマン・ショック',5,'世界金融危機が発生。'],
     [108,2024,'日銀マイナス金利政策解除',5,'17年ぶりの利上げ。新NISAも開始。'],
 
-    // 6: 国際紛争・中東情勢 (18)
     [109,1917,'バルフォア宣言',6,'ユダヤ人国家建設を支持した英宣言。'],
     [110,1947,'国連パレスチナ分割決議',6,'パレスチナ分割を採択。'],
     [111,1948,'イスラエル建国・第一次中東戦争',6,'パレスチナ分割決議後に勃発。'],
@@ -279,7 +285,6 @@
     [125,2020,'アブラハム合意',6,'イスラエルと湾岸諸国の関係正常化。'],
     [126,2022,'ロシアによるウクライナ侵攻',6,'国連安保理の機能不全が顕在化。'],
 
-    // 7: 冷戦史・核軍縮 (18)
     [127,1945,'ヤルタ会談',7,'米英ソ首脳による戦後処理協議。'],
     [128,1947,'トルーマン・ドクトリン発表',7,'封じ込め政策が本格化。'],
     [129,1947,'マーシャル・プラン発表',7,'西欧経済復興援助計画。'],
@@ -299,7 +304,6 @@
     [143,1991,'ソ連解体',7,'冷戦期の超大国が消滅。'],
     [144,2010,'新START調印',7,'米露間の戦略核兵器削減条約。'],
 
-    // 8: 世界の環境問題 (18)
     [145,1962,'『沈黙の春』刊行',8,'農薬による生態系破壊を告発。'],
     [146,1971,'ラムサール条約採択',8,'重要な湿地の保全条約。'],
     [147,1972,'『成長の限界』発表',8,'ローマ・クラブによる警告。'],
@@ -320,7 +324,7 @@
     [162,2022,'昆明・モントリオール生物多様性枠組採択',8,'30by30目標を掲げたCOP15の成果。']
   ];
 
-  const STORAGE_KEY = 'seikei_stage2_v1';
+  const STORAGE_KEY = 'seikei_stage2_v2';
   const $ = (id) => document.getElementById(id);
 
   function loadState() {
@@ -328,10 +332,7 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const p = JSON.parse(raw);
-        return {
-          mastery: p.mastery || {},
-          freq: p.freq || {}
-        };
+        return { mastery: p.mastery || {}, freq: p.freq || {} };
       }
     } catch (_) {}
     return { mastery: {}, freq: {} };
@@ -339,7 +340,50 @@
 
   const state = loadState();
   function saveState() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      $('saveState').textContent = 'ローカル保存済';
+    } catch (_) {
+      $('saveState').textContent = '保存制限中';
+    }
+  }
+
+  function showToast(msg, onUndo) {
+    let box = document.getElementById('toastBox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'toastBox';
+      box.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#0F172A;color:#fff;padding:10px 14px;border-radius:10px;display:flex;gap:10px;align-items:center;font-size:13px;max-width:92vw;';
+      document.body.appendChild(box);
+    }
+    box.innerHTML = '';
+    const span = document.createElement('span');
+    span.textContent = msg;
+    box.appendChild(span);
+    if (typeof onUndo === 'function') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = '元に戻す';
+      btn.style.cssText = 'background:#2563EB;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-weight:700;cursor:pointer;';
+      btn.addEventListener('click', () => { onUndo(); box.remove(); });
+      box.appendChild(btn);
+    }
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => { if (box.parentNode) box.remove(); }, 4500);
+  }
+
+  function exportMyCode() {
+    const payload = JSON.stringify({ v: 1, mastery: state.mastery, freq: state.freq });
+    return 'SEIKEI5:' + btoa(unescape(encodeURIComponent(payload)));
+  }
+
+  function importMyCode(code) {
+    const raw = String(code || '').trim().replace(/^SEIKEI5:/, '');
+    const json = decodeURIComponent(escape(atob(raw)));
+    const parsed = JSON.parse(json);
+    state.mastery = parsed.mastery || {};
+    state.freq = parsed.freq || {};
+    saveState();
   }
 
   const getFreq = (id) => {
@@ -382,15 +426,16 @@
     if (name === 'list') { rsLimit = 40; renderList(); }
   }
 
-  function renderFc() {
+  function renderFc(fixedItem) {
     const active = fcPool.filter((it) => getFreq(it[0]) !== 0);
     if (!active.length) {
+      fcCur = null;
       $('fcMeta').textContent = '出題対象がありません（頻度設定を見直してください）';
       $('fcEvent').textContent = '—';
       $('fcBack').classList.add('hidden');
       return;
     }
-    fcCur = weightedPick(active);
+    fcCur = fixedItem || weightedPick(active);
     const lv = Number(state.mastery[String(fcCur[0])]) || 0;
     $('fcMeta').textContent = CATS[fcCur[3]] + ' / Lv.' + lv;
     $('fcFreqBtn').textContent = '頻度:' + FREQ_LABELS[getFreq(fcCur[0])];
@@ -464,12 +509,21 @@
 
   $('fcFreqBtn').addEventListener('click', () => {
     if (!fcCur) return;
-    const id = fcCur[0];
-    const next = (getFreq(id) + 1) % 4;
+    const target = fcCur;
+    const id = target[0];
+    const prev = getFreq(id);
+    const next = (prev + 1) % 4;
     state.freq[String(id)] = next;
     saveState();
     $('fcFreqBtn').textContent = '頻度:' + FREQ_LABELS[next];
-    if (next === 0) renderFc();
+    if (next === 0) {
+      showToast('「出題しない」に設定しました', () => {
+        state.freq[String(id)] = prev;
+        saveState();
+        renderFc(target);
+      });
+      renderFc();
+    }
   });
 
   $('toggleAnsBtn').addEventListener('click', () => {
@@ -483,6 +537,25 @@
     state.mastery[String(fcCur[0])] = Number(btn.dataset.rate);
     saveState();
     renderFc();
+  });
+
+  $('exportBtn').addEventListener('click', () => {
+    const code = exportMyCode();
+    $('codeBox').value = code;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).catch(() => {});
+    }
+    showToast('引き継ぎコードを書き出しました');
+  });
+
+  $('importBtn').addEventListener('click', () => {
+    try {
+      importMyCode($('codeBox').value);
+      showToast('記録を復元しました');
+      if (fcCur) renderFc(fcCur);
+    } catch (_) {
+      showToast('コードの形式が正しくありません');
+    }
   });
 
   $('quizChoices').addEventListener('click', (e) => {
