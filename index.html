@@ -4,13 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F8FAFC">
-<title>政経 年号マスター（改善版・162問）</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>政経 年号マスター（案1改善・フェーズ1拡充版）</title>
 <style>
   :root {
     --bg: #F8FAFC; --card: #FFFFFF; --text: #0F172A; --sub: #475569; --muted: #64748B;
     --border: #E2E8F0; --accent: #2563EB; --accent-bg: #EFF6FF;
     --ok: #059669; --ok-bg: #ECFDF5; --ng: #E11D48; --ng-bg: #FFF1F2;
-    --warn: #D97706; --warn-bg: #FFFBEB;
+    --warn: #D97706; --warn-bg: #FFFBEB; --purple: #6D28D9; --purple-bg: #F5F3FF;
   }
   * { box-sizing: border-box; }
   body {
@@ -18,7 +19,7 @@
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
     line-height: 1.5;
   }
-  .wrap { max-width: 720px; margin: 0 auto; padding-bottom: 84px; }
+  .wrap { max-width: 740px; margin: 0 auto; padding-bottom: 88px; }
   .card {
     background: var(--card); border: 1px solid var(--border);
     border-radius: 14px; padding: 16px; margin-bottom: 12px;
@@ -48,6 +49,11 @@
     font-size: 12px; font-weight: 600; cursor: pointer;
   }
   .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pending-note {
+    margin-top: 8px; padding: 8px 10px; border-radius: 10px;
+    background: var(--warn-bg); border: 1px solid #FDE68A; color: #92400E;
+    font-size: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
   .year { font-size: 30px; font-weight: 700; color: var(--accent); text-align: center; margin: 8px 0; }
   .event { font-size: 18px; font-weight: 700; text-align: center; margin: 8px 0 12px; }
   .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
@@ -65,16 +71,28 @@
   .reveal { background: #FEF2F2; color: #991B1B; border: 1px dashed #FCA5A5; border-radius: 6px; padding: 2px 6px; cursor: pointer; }
   .meta { font-size: 11px; color: var(--muted); }
   .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: #F1F5F9; color: var(--sub); }
+  .badge-sub { background: var(--purple-bg); color: var(--purple); }
   .sync-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .line-bar {
+    background: #FEF3C7; border: 1px solid #F59E0B; color: #78350F;
+    border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-size: 12px;
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
+  <div id="lineBanner" class="line-bar hidden">
+    <div class="row-between">
+      <span><strong>LINE内ブラウザ検出：</strong>記録保持のため Safari / Chrome で開くことを推奨します。</span>
+      <button id="closeLineBar" class="secondary" type="button">閉じる</button>
+    </div>
+  </div>
+
   <div class="card">
     <div class="row-between">
       <div>
-        <h1>政経 年号マスター（改善版）</h1>
-        <p class="sub">全9分野・<span id="qCount">0</span>問（案2トースト・引き継ぎ対応）</p>
+        <h1>政経 年号マスター（フェーズ1拡充版）</h1>
+        <p class="sub">全9分野・<span id="qCount">0</span>問（案1保留反映・1問1出来事分離）</p>
       </div>
       <span class="badge" id="saveState">ローカル保存</span>
     </div>
@@ -94,8 +112,15 @@
         <div id="fcMeta" class="meta"></div>
         <button id="fcFreqBtn" class="secondary" type="button">頻度:普通</button>
       </div>
+      <div id="fcPendingNote" class="pending-note hidden">
+        <span id="fcPendingText"></span>
+        <button id="fcUndoPendingBtn" class="secondary" type="button">元に戻す</button>
+      </div>
       <div id="fcEvent" class="event"></div>
-      <button id="toggleAnsBtn" class="secondary" type="button">答えを表示</button>
+      <div class="row-between" style="margin-bottom:8px;">
+        <button id="toggleAnsBtn" class="secondary" type="button">答えを表示</button>
+        <button id="nextFcBtn" class="secondary" type="button">次の問題へ（除外反映）</button>
+      </div>
       <div id="fcBack" class="hidden">
         <div id="fcYear" class="year"></div>
         <p id="fcDesc" class="sub" style="color:var(--text);"></p>
@@ -108,20 +133,21 @@
     </div>
 
     <details style="margin-top:18px;border-top:1px solid var(--border);padding-top:12px;">
-      <summary class="meta" style="cursor:pointer;font-weight:700;">記録の引き継ぎ（SEIKEI5 コード）</summary>
+      <summary class="meta" style="cursor:pointer;font-weight:700;">マイコード・記録の引き継ぎ（SEIKEI5）</summary>
       <div style="margin-top:10px;">
+        <input id="myCodeName" type="text" placeholder="マイコード名（例：taro2027）">
         <div class="sync-grid">
           <button id="exportBtn" class="secondary" type="button">コード書き出し</button>
           <button id="importBtn" class="secondary" type="button">コード復元</button>
         </div>
-        <textarea id="codeBox" placeholder="ここに SEIKEI5:... コードが表示されます（復元時は貼り付け）"></textarea>
+        <textarea id="codeBox" placeholder="SEIKEI5:... コードが表示されます（復元時は貼り付け）"></textarea>
       </div>
     </details>
   </div>
 
   <div id="viewQuiz" class="card hidden">
     <div class="row-between" style="margin-bottom:8px;">
-      <span class="meta">古い順に4つタップして並べてください</span>
+      <span class="meta">同一サブテーマ優先・古い順に4つタップ</span>
       <span class="meta" id="quizScore">0/0</span>
     </div>
     <div id="quizChoices"></div>
@@ -130,7 +156,7 @@
   </div>
 
   <div id="viewList" class="card hidden">
-    <input id="rsSearch" type="search" placeholder="年号・出来事・解説で検索...">
+    <input id="rsSearch" type="search" placeholder="年号・出来事・サブテーマ・解説で検索...">
     <div class="row-between" style="margin-bottom:10px;">
       <span class="meta">該当 <strong id="rsCount">0</strong> 問（年号タップで開閉）</span>
       <button id="resetMaskBtn" class="secondary" type="button">すべて隠す</button>
@@ -147,243 +173,287 @@
     '国際紛争・中東情勢', '冷戦史・核軍縮', '世界の環境問題'
   ];
   const FREQ_LABELS = ['出題しない', '少なめ', '普通', '多め'];
+  const FREQ_ORDER = [2, 3, 1, 0]; // 普通→多め→少なめ→出題しない
   const FREQ_WEIGHTS = [0, 0.5, 1.0, 2.0];
   const MASTERY_WEIGHTS = [1.4, 2.2, 1.2, 0.6];
 
-  // [id, year, event, catIdx, desc]（各分野18問・計162問）
+  // [id, year, event, catIdx, subTheme, desc]
   const Q = [
-    [1,1945,'東久邇宮稔彦内閣成立',0,'戦後初の内閣。降伏文書調印に対応。'],
-    [2,1946,'日本国憲法公布',0,'11月3日公布。国民主権・基本的人権・平和主義。'],
-    [3,1947,'日本国憲法施行',0,'5月3日施行。立憲民主主義が発足。'],
-    [4,1951,'サンフランシスコ平和条約調印',0,'西側諸国と講和。翌年発効で主権回復。'],
-    [5,1955,'55年体制の成立',0,'自由民主党結成と社会党統一。'],
-    [6,1956,'日ソ共同宣言調印・国連加盟',0,'ソ連との国交回復と80番目の国連加盟。'],
-    [7,1960,'新日米安全保障条約調印・発効',0,'岸信介内閣期。双務防衛義務と事前協議制。'],
-    [8,1965,'日韓基本条約調印',0,'佐藤栄作内閣期。韓国と国交正常化。'],
-    [9,1972,'沖縄本土復帰（施政権返還）',0,'佐藤栄作内閣期。27年間の米軍統治が終了。'],
-    [10,1978,'日中平和友好条約調印',0,'福田赳夫内閣期。覇権反対条項を明記。'],
-    [11,1985,'電電公社・専売公社の民営化',0,'中曽根内閣期。NTT・JTが発足。'],
-    [12,1989,'消費税3％導入',0,'竹下登内閣期。直間比率の是正を狙い導入。'],
-    [13,1992,'国際平和協力法（PKO協力法）成立',0,'宮沢喜一内閣期。自衛隊のPKO派遣が可能に。'],
-    [14,1993,'非自民連立政権（細川内閣）発足',0,'55年体制が崩壊し38年ぶりの政権交代。'],
-    [15,1994,'政治改革関連法成立',0,'小選挙区比例代表並立制と政党助成法を導入。'],
-    [16,2005,'郵政民営化法成立',0,'小泉純一郎内閣期。郵政解散を経て成立。'],
-    [17,2015,'平和安全法制成立',0,'限定的な集団的自衛権行使を法制化。'],
-    [18,2018,'政治分野における男女共同参画推進法成立',0,'政党に候補者男女均等の努力義務を課す法律。'],
+    // 0: 日本の政治史・歴代首相 (22)
+    [1,1945,'東久邇宮稔彦内閣成立',0,'戦後政治','戦後初の内閣。降伏文書調印に対応。'],
+    [2,1946,'日本国憲法公布',0,'憲法・政治体制','11月3日公布。国民主権・基本的人権・平和主義。'],
+    [3,1947,'日本国憲法施行',0,'憲法・政治体制','5月3日施行。立憲民主主義が発足。'],
+    [4,1951,'サンフランシスコ平和条約調印',0,'戦後外交','西側諸国と講和。翌年発効で主権回復。'],
+    [5,1955,'55年体制の成立',0,'政党史','自由民主党結成と社会党統一。'],
+    [6,1956,'日ソ共同宣言調印',0,'戦後外交','ソ連との国交回復を合意（岸・鳩山期外交の基盤）。'],
+    [7,1956,'日本の国際連合加盟',0,'戦後外交','80番目の国連加盟国として承認。'],
+    [8,1960,'新日米安全保障条約調印',0,'日米安保','岸信介内閣期。双務防衛義務と事前協議制。'],
+    [9,1965,'日韓基本条約調印',0,'戦後外交','佐藤栄作内閣期。韓国と国交正常化。'],
+    [10,1972,'沖縄本土復帰（施政権返還）',0,'戦後外交','佐藤栄作内閣期。27年間の米軍統治が終了。'],
+    [11,1978,'日中平和友好条約調印',0,'戦後外交','福田赳夫内閣期。覇権反対条項を明記。'],
+    [12,1985,'電電公社・専売公社の民営化',0,'行政改革','中曽根内閣期。NTT・JTが発足。'],
+    [13,1989,'消費税3％導入',0,'税制・財政','竹下登内閣期。直間比率の是正を狙い導入。'],
+    [14,1992,'国際平和協力法（PKO協力法）成立',0,'安全保障','宮沢喜一内閣期。自衛隊のPKO派遣が可能に。'],
+    [15,1993,'非自民連立政権（細川内閣）発足',0,'政党史','55年体制が崩壊し38年ぶりの政権交代。'],
+    [16,1994,'政治改革関連法成立',0,'選挙制度','小選挙区比例代表並立制と政党助成法を導入。'],
+    [17,2005,'郵政民営化法成立',0,'行政改革','小泉純一郎内閣期。郵政解散を経て成立。'],
+    [18,2015,'平和安全法制成立',0,'安全保障','限定的な集団的自衛権行使を法制化。'],
+    [19,2018,'政治分野における男女共同参画推進法成立',0,'選挙制度','政党に候補者男女均等の努力義務を課す法律。'],
+    [20,2020,'デジタル庁設置関連法成立',0,'行政改革','菅義偉内閣期。行政のデジタル化を推進。'],
+    [21,2023,'GX推進法成立',0,'エネルギー政策','岸田文雄内閣期。脱炭素と成長の両立を図る。'],
+    [22,2024,'政治資金規正法改正',0,'選挙制度','政治資金の透明性強化や外部監査を規定。'],
 
-    [19,1945,'労働組合法制定',1,'労働三法の最初。団結権・団体交渉権を保障。'],
-    [20,1947,'労働基準法制定',1,'労働条件の最低基準を規定。'],
-    [21,1947,'地方自治法施行',1,'住民自治・団体自治と二元代表制を確立。'],
-    [22,1950,'新生活保護法制定',1,'憲法25条に基づく公的扶助制度。'],
-    [23,1961,'国民皆保険・国民皆年金の達成',1,'社会保障制度の基盤が完成。'],
-    [24,1967,'公害対策基本法制定',1,'典型7公害を定義。1970年に調和条項削除。'],
-    [25,1985,'男女雇用機会均等法制定',1,'雇用分野の男女平等を推進。'],
-    [26,1993,'環境基本法制定',1,'地球環境問題にも対応する基本法。'],
-    [27,1994,'製造物責任法（PL法）制定',1,'製品の欠陥証明で賠償請求を可能に。'],
-    [28,1997,'介護保険法制定',1,'2000年施行。40歳以上が加入。'],
-    [29,1998,'NPO法（特定非営利活動促進法）成立',1,'市民団体の法人格取得を円滑化。'],
-    [30,1999,'地方分権一括法成立',1,'機関委任事務を廃止し自治事務等へ再編。'],
-    [31,1999,'情報公開法成立',1,'行政文書の開示請求権を制度化。'],
-    [32,2003,'個人情報保護法成立',1,'個人データの適正管理を義務づけ。'],
-    [33,2006,'改正男女雇用機会均等法成立',1,'間接差別の禁止や男女双方の差別禁止を導入。'],
-    [34,2015,'改正公職選挙法成立（18歳選挙権）',1,'選挙権年齢を18歳以上へ引き下げ。'],
-    [35,2018,'働き方改革関連法成立',1,'時間外労働の上限規制や同一労働同一賃金。'],
-    [36,2022,'改正刑法成立（拘禁刑創設）',1,'懲役・禁錮を一本化。'],
+    // 1: 日本の法律・制度 (22) ※タスク1：改正法・国際情勢/景気ひもづき法を拡充
+    [23,1945,'労働組合法制定',1,'労働法','労働三法の最初。団結権・団体交渉権を保障。'],
+    [24,1947,'労働基準法制定',1,'労働法','労働条件の最低基準を規定。'],
+    [25,1947,'地方自治法施行',1,'地方自治','住民自治・団体自治と二元代表制を確立。'],
+    [26,1950,'新生活保護法制定',1,'社会保障','憲法25条に基づく公的扶助制度。'],
+    [27,1961,'国民皆保険・国民皆年金の達成',1,'社会保障','社会保障制度の基盤が完成。'],
+    [28,1967,'公害対策基本法制定',1,'環境法','典型7公害を定義。1970年に調和条項削除。'],
+    [29,1985,'男女雇用機会均等法制定',1,'労働法','雇用分野の男女平等を推進。'],
+    [30,1993,'環境基本法制定',1,'環境法','地球環境問題にも対応する基本法。'],
+    [31,1994,'製造物責任法（PL法）制定',1,'消費者法','製品の欠陥証明で賠償請求を可能に。'],
+    [32,1997,'介護保険法制定',1,'社会保障','2000年施行。40歳以上が加入。'],
+    [33,1998,'NPO法（特定非営利活動促進法）成立',1,'市民社会','市民団体の法人格取得を円滑化。'],
+    [34,1999,'地方分権一括法成立',1,'地方自治','機関委任事務を廃止し自治事務等へ再編。'],
+    [35,1999,'情報公開法成立',1,'行政法','行政文書の開示請求権を制度化。'],
+    [36,2003,'個人情報保護法成立',1,'行政法','個人データの適正管理を義務づけ。'],
+    [37,2006,'改正男女雇用機会均等法成立',1,'法改正','間接差別の禁止や男女双方の差別禁止を導入。'],
+    [38,2009,'改正臓器移植法成立',1,'法改正','家族の書面承諾による臓器提供を可能に。'],
+    [39,2015,'改正公職選挙法成立（18歳選挙権）',1,'法改正','選挙権年齢を18歳以上へ引き下げ。'],
+    [40,2015,'重要影響事態法・存立危機事態関連法成立',1,'安全保障','国際情勢の変化に対応した安保法制。'],
+    [41,2016,'ヘイトスピーチ解消法成立',1,'人権法','本邦外出身者に対する不当な差別的言動の解消。'],
+    [42,2018,'働き方改革関連法成立',1,'法改正','時間外労働の上限規制や同一労働同一賃金。'],
+    [43,2020,'改正金融商品取引法・経済安全保障関連議論',1,'景気・制度','金融市場の透明性とサプライチェーン強靱化。'],
+    [44,2022,'改正刑法成立（拘禁刑創設）',1,'法改正','懲役・禁錮を一本化。'],
 
-    [37,1948,'死刑合憲判決（最高裁）',2,'憲法31条・36条に違反しないと判断。'],
-    [38,1959,'砂川事件最高裁判決',2,'統治行為論を採用し日米安保条約の違憲審査を回避。'],
-    [39,1960,'苫米地事件最高裁判決',2,'衆議院解散の効力を統治行為論で判断。'],
-    [40,1964,'「宴のあと」事件東京地裁判決',2,'プライバシー権を初めて承認。'],
-    [41,1967,'朝日訴訟最高裁判決',2,'生存権規定にプログラム規定説の趣旨。'],
-    [42,1969,'京都府学連事件最高裁判決',2,'無断撮影からの自由（肖像権）を承認。'],
-    [43,1971,'富山イタイイタイ病判決',2,'四大公害訴訟で初の原告勝訴。'],
-    [44,1972,'四日市ぜんそく判決',2,'共同不法行為責任を認定。'],
-    [45,1973,'尊属殺人重罰規定違憲判決',2,'最高裁初の法令違憲判決。'],
-    [46,1976,'衆議院議員定数配分規定違憲判決',2,'事情判決の法理を適用。'],
-    [47,1977,'津地鎮祭訴訟最高裁判決',2,'政教分離に目的効果基準を採用。'],
-    [48,1981,'大阪国際空港公害訴訟最高裁判決',2,'損害賠償を認容し夜間飛行差止めは却下。'],
-    [49,1983,'免田事件再審無罪判決',2,'日本初の死刑再審無罪。'],
-    [50,1997,'愛媛玉串料訴訟最高裁判決',2,'政教分離原則違反として初の違憲判決。'],
-    [51,2001,'ハンセン病国家賠償訴訟熊本地裁判決',2,'隔離政策の継続を違憲と判断。'],
-    [52,2006,'国立マンション景観訴訟最高裁判決',2,'景観利益の法的保護を承認。'],
-    [53,2008,'国籍法婚外子国籍取得差別違憲判決',2,'法の下の平等違反と判断。'],
-    [54,2015,'女性の再婚禁止期間（100日超）違憲判決',2,'同日の夫婦同氏制は合憲判断。'],
+    // 2: 日本の訴訟・判例 (22) ※タスク2：公害訴訟・新しい人権訴訟を拡充
+    [45,1948,'死刑合憲判決（最高裁）',2,'人権・刑罰','憲法31条・36条に違反しないと判断。'],
+    [46,1959,'砂川事件最高裁判決',2,'統治行為','統治行為論を採用し日米安保条約の違憲審査を回避。'],
+    [47,1960,'苫米地事件最高裁判決',2,'統治行為','衆議院解散の効力を統治行為論で判断。'],
+    [48,1964,'「宴のあと」事件東京地裁判決',2,'新しい人権','プライバシー権を初めて承認。'],
+    [49,1967,'朝日訴訟最高裁判決',2,'生存権','生存権規定にプログラム規定説の趣旨。'],
+    [50,1969,'京都府学連事件最高裁判決',2,'新しい人権','無断撮影からの自由（肖像権）を承認。'],
+    [51,1971,'富山イタイイタイ病判決',2,'公害訴訟','四大公害訴訟で初の原告勝訴。'],
+    [52,1971,'新潟水俣病判決',2,'公害訴訟','四大公害訴訟の一つ。企業の過失責任を認定。'],
+    [53,1972,'四日市ぜんそく判決',2,'公害訴訟','共同不法行為責任を認定。'],
+    [54,1973,'熊本水俣病判決',2,'公害訴訟','四大公害訴訟の一つ。因果関係立証を緩和。'],
+    [55,1973,'尊属殺人重罰規定違憲判決',2,'違憲判決','最高裁初の法令違憲判決。'],
+    [56,1976,'衆議院議員定数配分規定違憲判決',2,'違憲判決','事情判決の法理を適用。'],
+    [57,1977,'津地鎮祭訴訟最高裁判決',2,'政教分離','政教分離に目的効果基準を採用。'],
+    [58,1981,'大阪国際空港公害訴訟最高裁判決',2,'公害訴訟','損害賠償を認容し夜間飛行差止めは却下。'],
+    [59,1983,'免田事件再審無罪判決',2,'冤罪・再審','日本初の死刑再審無罪。'],
+    [60,1997,'愛媛玉串料訴訟最高裁判決',2,'政教分離','政教分離原則違反として初の違憲判決。'],
+    [61,2001,'ハンセン病国家賠償訴訟熊本地裁判決',2,'人権・隔離','隔離政策の継続を違憲と判断。'],
+    [62,2005,'在外邦人選挙権訴訟最高裁判決',2,'違憲判決','国政選挙で在外邦人の投票を認めない規定を違憲。'],
+    [63,2006,'国立マンション景観訴訟最高裁判決',2,'新しい人権','景観利益の法的保護を承認。'],
+    [64,2008,'国籍法婚外子国籍取得差別違憲判決',2,'違憲判決','法の下の平等違反と判断。'],
+    [65,2015,'女性の再婚禁止期間（100日超）違憲判決',2,'違憲判決','同日の夫婦同氏制は合憲判断。'],
+    [66,2024,'旧優生保護法訴訟最高裁判決',2,'違憲判決','強制不妊手術規定を違憲とし損害賠償を認定。'],
 
-    [55,1648,'ウェストファリア条約締結',3,'近代主権国家体制の基礎を確立。'],
-    [56,1928,'不戦条約（パリ不戦条約）調印',3,'国策の手段としての戦争を違法化。'],
-    [57,1948,'世界人権宣言採択',3,'国連総会で採択。法的拘束力はなし。'],
-    [58,1949,'ジュネーブ諸条約採択',3,'戦時国際法の中心。傷病兵・捕虜・文民を保護。'],
-    [59,1951,'難民条約採択',3,'迫害のおそれのある難民を保護。'],
-    [60,1959,'南極条約調印',3,'南極の平和利用・非軍事化を規定。'],
-    [61,1965,'人種差別撤廃条約採択',3,'あらゆる形態の人種・民族差別を禁止。'],
-    [62,1966,'国際人権規約採択',3,'社会権規約・自由権規約を採択。'],
-    [63,1967,'宇宙条約発効',3,'宇宙空間の平和利用と領有禁止。'],
-    [64,1968,'核拡散防止条約（NPT）調印',3,'5大核保有国以外の核保有を禁止。'],
-    [65,1979,'女子差別撤廃条約採択',3,'男女差別の撤廃を規定。'],
-    [66,1982,'国連海洋法条約採択',3,'領海12海里・EEZ200海里を規定。'],
-    [67,1989,'子どもの権利条約採択',3,'児童の生存・発達・保護・参加を保障。'],
-    [68,1997,'オタワ条約（対人地雷禁止条約）採択',3,'対人地雷の使用・生産・貯蔵を禁止。'],
-    [69,1998,'ICCローマ規程採択',3,'個人の戦争犯罪・人道に対する罪を裁く根拠。'],
-    [70,2006,'障害者権利条約採択',3,'合理的配慮やインクルーシブ教育を規定。'],
-    [71,2013,'武器貿易条約（ATT）採択',3,'通常兵器の国際取引に共通基準を導入。'],
-    [72,2017,'核兵器禁止条約（TPNW）採択',3,'核兵器の開発・保有・使用を全面禁止。'],
+    // 3: 国際条約・人権 (22) ※タスク3：軍縮条約・国連条約/宣言を拡充
+    [67,1648,'ウェストファリア条約締結',3,'国際法基礎','近代主権国家体制の基礎を確立。'],
+    [68,1928,'不戦条約（パリ不戦条約）調印',3,'戦争違法化','国策の手段としての戦争を違法化。'],
+    [69,1948,'世界人権宣言採択',3,'国連宣言','国連総会で採択。法的拘束力はなし。'],
+    [70,1949,'ジュネーブ諸条約採択',3,'人道法','戦時国際法の中心。傷病兵・捕虜・文民を保護。'],
+    [71,1951,'難民条約採択',3,'国連条約','迫害のおそれのある難民を保護。'],
+    [72,1959,'南極条約調印',3,'軍縮・非核','南極の平和利用・非軍事化を規定。'],
+    [73,1963,'部分的核実験禁止条約（PTBT）調印',3,'軍縮条約','大気圏・水中・宇宙空間での核実験を禁止。'],
+    [74,1965,'人種差別撤廃条約採択',3,'国連条約','あらゆる形態の人種・民族差別を禁止。'],
+    [75,1966,'国際人権規約採択',3,'国連条約','社会権規約・自由権規約を採択。'],
+    [76,1967,'宇宙条約発効',3,'軍縮・非核','宇宙空間の平和利用と天体領有禁止。'],
+    [77,1968,'核拡散防止条約（NPT）調印',3,'軍縮条約','5大核保有国以外の核保有を禁止。'],
+    [78,1972,'SALTⅠ・ABM制限条約調印',3,'軍縮条約','戦略兵器制限とミサイル防衛網を制限。'],
+    [79,1979,'女子差別撤廃条約採択',3,'国連条約','男女差別の撤廃を規定。'],
+    [80,1982,'国連海洋法条約採択',3,'国連条約','領海12海里・EEZ200海里を規定。'],
+    [81,1987,'INF全廃条約調印',3,'軍縮条約','中距離核戦力を全廃する米ソ条約。'],
+    [82,1989,'子どもの権利条約採択',3,'国連条約','児童の生存・発達・保護・参加を保障。'],
+    [83,1991,'STARTⅠ調印',3,'軍縮条約','戦略核弾頭数の削減で合意。'],
+    [84,1996,'包括的核実験禁止条約（CTBT）採択',3,'軍縮条約','あらゆる核実験の禁止を目指す国連総会採択条約。'],
+    [85,1997,'オタワ条約（対人地雷禁止条約）採択',3,'軍縮条約','対人地雷の使用・生産・貯蔵を禁止。'],
+    [86,1998,'ICCローマ規程採択',3,'国際司法','個人の戦争犯罪・人道に対する罪を裁く根拠。'],
+    [87,2006,'障害者権利条約採択',3,'国連条約','合理的配慮やインクルーシブ教育を規定。'],
+    [88,2017,'核兵器禁止条約（TPNW）採択',3,'軍縮条約','核兵器の開発・保有・使用を全面禁止。'],
 
-    [73,1920,'国際連盟発足',4,'本部ジュネーブ。全会一致制を採用。'],
-    [74,1944,'ブレトンウッズ協定合意',4,'IMF・世界銀行（IBRD）設立の枠組み。'],
-    [75,1945,'国際連合発足',4,'国連憲章発効。安保理常任理事国に拒否権。'],
-    [76,1948,'GATT発足',4,'自由・無差別・多角主義を原則とする貿易体制。'],
-    [77,1949,'NATO（北大西洋条約機構）結成',4,'西側諸国の集団的自衛権に基づく同盟。'],
-    [78,1955,'ワルシャワ条約機構結成',4,'東側軍事同盟（1991年解散）。'],
-    [79,1960,'OPEC結成',4,'産油国による石油輸出国機構。'],
-    [80,1961,'OECD発足',4,'先進国間の経済成長・政策協調機関。'],
-    [81,1964,'UNCTAD設立',4,'南北問題解決を目指す途上国主導の協議機関。'],
-    [82,1964,'日本のOECD加盟',4,'先進国間の経済協力機構へ加盟。'],
-    [83,1967,'ASEAN結成',4,'バンコク宣言。東南アジア地域協力機構。'],
-    [84,1971,'中華人民共和国の国連代表権回復',4,'国連総会決議により復帰。'],
-    [85,1975,'第1回主要国首脳会議（ランブイエ）',4,'石油危機後の国際経済協調。'],
-    [86,1989,'APEC発足',4,'アジア太平洋経済協力。'],
-    [87,1993,'EU（欧州連合）発足',4,'マーストリヒト条約発効。'],
-    [88,1995,'WTO（世界貿易機関）発足',4,'GATTを発展解消。紛争解決機能を強化。'],
-    [89,2001,'中国のWTO加盟',4,'世界経済への統合が加速。'],
-    [90,2020,'イギリスのEU離脱完了',4,'ブレグジット完了。EUは27か国へ。'],
+    // 4: 国際機関・経済協力機構 (22) ※タスク4：参加・脱退、冷戦時機関を拡充
+    [89,1920,'国際連盟発足',4,'国際機構','本部ジュネーブ。全会一致制を採用。'],
+    [90,1933,'日本・ドイツの国際連盟脱退',4,'参加・脱退','満州事変やナチス政権を契機に脱退。'],
+    [91,1944,'ブレトンウッズ協定合意',4,'経済機構','IMF・世界銀行（IBRD）設立の枠組み。'],
+    [92,1945,'国際連合発足',4,'国際機構','国連憲章発効。安保理常任理事国に拒否権。'],
+    [93,1948,'GATT発足',4,'経済機構','自由・無差別・多角主義を原則とする貿易体制。'],
+    [94,1949,'NATO（北大西洋条約機構）結成',4,'冷戦機関','西側諸国の集団的自衛権に基づく同盟。'],
+    [95,1949,'コメコン（経済相互援助会議）設立',4,'冷戦機関','ソ連・東欧諸国の経済協力機関（1991年解散）。'],
+    [96,1955,'ワルシャワ条約機構結成',4,'冷戦機関','東側軍事同盟（1991年解散）。'],
+    [97,1960,'OPEC結成',4,'経済機構','産油国による石油輸出国機構。'],
+    [98,1961,'OECD発足',4,'経済機構','先進国間の経済成長・政策協調機関。'],
+    [99,1964,'UNCTAD設立',4,'経済機構','南北問題解決を目指す途上国主導の協議機関。'],
+    [100,1964,'日本のOECD加盟',4,'参加・脱退','先進国間の経済協力機構へ加盟。'],
+    [101,1967,'ASEAN結成',4,'地域統合','バンコク宣言。東南アジア地域協力機構。'],
+    [102,1971,'中華人民共和国の国連代表権回復',4,'参加・脱退','国連総会決議により復帰。'],
+    [103,1975,'第1回主要国首脳会議（ランブイエ）',4,'経済機構','石油危機後の国際経済協調。'],
+    [104,1984,'アメリカのユネスコ脱退（第1次）',4,'参加・脱退','冷戦期の対立等を背景に脱退（2003年復帰）。'],
+    [105,1989,'APEC発足',4,'地域統合','アジア太平洋経済協力。'],
+    [106,1993,'EU（欧州連合）発足',4,'地域統合','マーストリヒト条約発効。'],
+    [107,1995,'WTO（世界貿易機関）発足',4,'経済機構','GATTを発展解消。紛争解決機能を強化。'],
+    [108,2001,'中国のWTO加盟',4,'参加・脱退','世界経済への統合が加速。'],
+    [109,2019,'イギリスのEU離脱（ブレグジット）',4,'参加・脱退','EUから離脱（2020年末移行期間終了）。'],
+    [110,2024,'アルゼンチンのBRICS加盟見送り',4,'参加・脱退','政権交代に伴い加盟方針を転換。'],
 
-    [91,1929,'世界恐慌の発生',5,'NY株式市場の大暴落。ブロック経済化へ。'],
-    [92,1933,'ニューディール政策開始',5,'修正資本主義の先駆け。'],
-    [93,1946,'傾斜生産方式の開始',5,'石炭・鉄鋼に資源を重点配分。'],
-    [94,1947,'独占禁止法制定',5,'公正取引委員会を設置。'],
-    [95,1949,'ドッジ・ライン実施',5,'1ドル＝360円の単一為替レート設定。'],
-    [96,1960,'国民所得倍増計画発表',5,'池田勇人内閣期。高度成長を加速。'],
-    [97,1963,'GATT11条国移行',5,'輸入数量制限を原則禁止。'],
-    [98,1964,'IMF8条国移行',5,'為替制限を原則禁止。'],
-    [99,1965,'戦後初の赤字国債発行',5,'昭和40年不況への景気対策。'],
-    [100,1971,'ニクソン・ショック',5,'金とドルの交換停止を発表。'],
-    [101,1971,'スミソニアン協定締結',5,'1ドル＝308円へ調整。'],
-    [102,1973,'変動為替相場制への移行',5,'固定相場制から移行。'],
-    [103,1973,'第一次石油危機',5,'原油高騰と狂乱物価。高度成長が終焉。'],
-    [104,1985,'プラザ合意',5,'ドル高是正の協調介入。'],
-    [105,1991,'バブル経済の崩壊',5,'株価・地価が下落し不良債権問題へ。'],
-    [106,1997,'改正日本銀行法成立',5,'日銀の独立性と透明性を強化。'],
-    [107,2008,'リーマン・ショック',5,'世界金融危機が発生。'],
-    [108,2024,'日銀マイナス金利政策解除',5,'17年ぶりの利上げ。新NISAも開始。'],
+    // 5: 日本経済史・国際通貨 (22)
+    [111,1929,'世界恐慌の発生',5,'恐慌・景気','NY株式市場の大暴落。ブロック経済化へ。'],
+    [112,1933,'ニューディール政策開始',5,'経済政策','修正資本主義の先駆け。'],
+    [113,1946,'傾斜生産方式の開始',5,'戦後復興','石炭・鉄鋼に資源を重点配分。'],
+    [114,1947,'独占禁止法制定',5,'市場制度','公正取引委員会を設置。'],
+    [115,1949,'ドッジ・ライン実施',5,'為替・通貨','1ドル＝360円の単一為替レート設定。'],
+    [116,1960,'国民所得倍増計画発表',5,'高度成長','池田勇人内閣期。高度成長を加速。'],
+    [117,1963,'GATT11条国移行',5,'国際通貨','輸入数量制限を原則禁止。'],
+    [118,1964,'IMF8条国移行',5,'国際通貨','為替制限を原則禁止。'],
+    [119,1965,'戦後初の赤字国債発行',5,'財政・国債','昭和40年不況への景気対策。'],
+    [120,1971,'ニクソン・ショック',5,'為替・通貨','金とドルの交換停止を発表。'],
+    [121,1971,'スミソニアン協定締結',5,'為替・通貨','1ドル＝308円へ調整。'],
+    [122,1973,'変動為替相場制への移行',5,'為替・通貨','固定相場制から移行。'],
+    [123,1973,'第一次石油危機',5,'恐慌・景気','原油高騰と狂乱物価。高度成長が終焉。'],
+    [124,1985,'プラザ合意',5,'為替・通貨','ドル高是正の協調介入。'],
+    [125,1991,'バブル経済の崩壊',5,'恐慌・景気','株価・地価が下落し不良債権問題へ。'],
+    [126,1997,'改正日本銀行法成立',5,'日銀制度','日銀の独立性と透明性を強化。'],
+    [127,1998,'日本版金融ビッグバン本格始動',5,'市場制度','持株会社解禁や金融規制緩和を推進。'],
+    [128,2008,'リーマン・ショック',5,'恐慌・景気','世界金融危機が発生。'],
+    [129,2013,'異次元金融緩和開始',5,'日銀制度','デフレ脱却を目指し量的・質的緩和を導入。'],
+    [130,2016,'マイナス金利付き量的・質的金融緩和導入',5,'日銀制度','日銀当座預金の一部へマイナス金利適用。'],
+    [131,2024,'新NISA開始',5,'家計・資産','恒久化・非課税限度額拡大。'],
+    [132,2024,'日銀マイナス金利政策解除',5,'日銀制度','17年ぶりの利上げ。'],
 
-    [109,1917,'バルフォア宣言',6,'ユダヤ人国家建設を支持した英宣言。'],
-    [110,1947,'国連パレスチナ分割決議',6,'パレスチナ分割を採択。'],
-    [111,1948,'イスラエル建国・第一次中東戦争',6,'パレスチナ分割決議後に勃発。'],
-    [112,1956,'第二次中東戦争（スエズ戦争）',6,'スエズ運河国有化を契機に勃発。'],
-    [113,1964,'PLO結成',6,'パレスチナ解放機構が発足。'],
-    [114,1967,'第三次中東戦争（六日戦争）',6,'イスラエルがシナイ半島などを占領。'],
-    [115,1973,'第四次中東戦争',6,'第一次石油危機の契機。'],
-    [116,1978,'キャンプ・デービッド合意',6,'エジプト・イスラエル和平の枠組み。'],
-    [117,1979,'エジプト・イスラエル平和条約締結',6,'アラブ諸国初の対イスラエル国交樹立。'],
-    [118,1979,'イラン・イスラム革命',6,'王政が打倒され共和制へ。'],
-    [119,1980,'イラン・イラク戦争勃発',6,'8年間続いた中東の戦争。'],
-    [120,1990,'イラクのクウェート侵攻',6,'湾岸戦争の引き金。'],
-    [121,1991,'湾岸戦争',6,'多国籍軍がイラクを攻撃しクウェートを解放。'],
-    [122,1993,'オスロ合意',6,'パレスチナ暫定自治宣言。'],
-    [123,1994,'パレスチナ自治政府発足',6,'ガザ・西岸の一部で自治開始。'],
-    [124,2003,'イラク戦争開始',6,'フセイン政権を打倒。'],
-    [125,2020,'アブラハム合意',6,'イスラエルと湾岸諸国の関係正常化。'],
-    [126,2022,'ロシアによるウクライナ侵攻',6,'国連安保理の機能不全が顕在化。'],
+    // 6: 国際紛争・中東情勢 (22)
+    [133,1917,'バルフォア宣言',6,'中東史','ユダヤ人国家建設を支持した英宣言。'],
+    [134,1947,'国連パレスチナ分割決議',6,'中東史','パレスチナ分割を採択。'],
+    [135,1948,'イスラエル建国・第一次中東戦争',6,'中東史','パレスチナ分割決議後に勃発。'],
+    [136,1956,'第二次中東戦争（スエズ戦争）',6,'中東史','スエズ運河国有化を契機に勃発。'],
+    [137,1964,'PLO結成',6,'中東史','パレスチナ解放機構が発足。'],
+    [138,1967,'第三次中東戦争（六日戦争）',6,'中東史','イスラエルがシナイ半島などを占領。'],
+    [139,1973,'第四次中東戦争',6,'中東史','第一次石油危機の契機。'],
+    [140,1978,'キャンプ・デービッド合意',6,'中東和平','エジプト・イスラエル和平の枠組み。'],
+    [141,1979,'エジプト・イスラエル平和条約締結',6,'中東和平','アラブ諸国初の対イスラエル国交樹立。'],
+    [142,1979,'イラン・イスラム革命',6,'中東史','王政が打倒され共和制へ。'],
+    [143,1980,'イラン・イラク戦争勃発',6,'中東紛争','8年間続いた中東の戦争。'],
+    [144,1990,'イラクのクウェート侵攻',6,'中東紛争','湾岸戦争の引き金。'],
+    [145,1991,'湾岸戦争',6,'中東紛争','多国籍軍がイラクを攻撃しクウェートを解放。'],
+    [146,1992,'自衛隊カンボジアPKO派遣',6,'PKO・自衛隊','国連PKO協力法に基づく初の本格派遣。'],
+    [147,1993,'オスロ合意',6,'中東和平','パレスチナ暫定自治宣言。'],
+    [148,1994,'パレスチナ自治政府発足',6,'中東和平','ガザ・西岸の一部で自治開始。'],
+    [149,2003,'イラク戦争開始',6,'中東紛争','フセイン政権を打倒。'],
+    [150,2004,'自衛隊イラク人道復興支援派遣',6,'PKO・自衛隊','サマーワ等で復興支援を実施。'],
+    [151,2012,'国連総会パレスチナをオブザーバー国家承認',6,'中東史','非加盟オブザーバー国家へ格上げ。'],
+    [152,2020,'アブラハム合意',6,'中東和平','イスラエルと湾岸諸国の関係正常化。'],
+    [153,2022,'ロシアによるウクライナ侵攻',6,'国際紛争','国連安保理の機能不全が顕在化。'],
+    [154,2024,'国連総会イスラエル占領政策終了決議',6,'中東史','パレスチナ占領終了を求める決議を採択。'],
 
-    [127,1945,'ヤルタ会談',7,'米英ソ首脳による戦後処理協議。'],
-    [128,1947,'トルーマン・ドクトリン発表',7,'封じ込め政策が本格化。'],
-    [129,1947,'マーシャル・プラン発表',7,'西欧経済復興援助計画。'],
-    [130,1948,'ベルリン封鎖',7,'東西冷戦の緊張が急上昇。'],
-    [131,1953,'朝鮮戦争休戦協定調印',7,'北緯38度線付近に軍事境界線。'],
-    [132,1955,'ラッセル・アインシュタイン宣言',7,'科学者らが核廃絶を訴え。'],
-    [133,1961,'ベルリンの壁建設',7,'東西分断の象徴が構築。'],
-    [134,1962,'キューバ危機',7,'米ソ核対立が激化。'],
-    [135,1963,'部分的核実験禁止条約（PTBT）調印',7,'地下を除く核実験を禁止。'],
-    [136,1972,'SALTⅠ調印',7,'戦略兵器制限交渉の合意。'],
-    [137,1975,'ヘルシンキ宣言',7,'全欧安全保障協力会議（CSCE）で採択。'],
-    [138,1979,'ソ連のアフガニスタン侵攻',7,'デタントが崩壊し新冷戦へ。'],
-    [139,1987,'INF全廃条約調印',7,'史上初の核兵器全廃条約。'],
-    [140,1989,'ベルリンの壁崩壊',7,'東西分断の象徴が崩壊。'],
-    [141,1989,'マルタ会談',7,'冷戦終結が宣言された首脳会談。'],
-    [142,1991,'STARTⅠ調印',7,'戦略核弾頭数の削減で合意。'],
-    [143,1991,'ソ連解体',7,'冷戦期の超大国が消滅。'],
-    [144,2010,'新START調印',7,'米露間の戦略核兵器削減条約。'],
+    // 7: 冷戦史・核軍縮 (22)
+    [155,1945,'ヤルタ会談',7,'冷戦起源','米英ソ首脳による戦後処理協議。'],
+    [156,1947,'トルーマン・ドクトリン発表',7,'冷戦起源','封じ込め政策が本格化。'],
+    [157,1947,'マーシャル・プラン発表',7,'冷戦起源','西欧経済復興援助計画。'],
+    [158,1948,'ベルリン封鎖',7,'冷戦危機','東西冷戦の緊張が急上昇。'],
+    [159,1953,'朝鮮戦争休戦協定調印',7,'冷戦紛争','北緯38度線付近に軍事境界線。'],
+    [160,1955,'ラッセル・アインシュタイン宣言',7,'核軍縮','科学者らが核廃絶を訴え。'],
+    [161,1961,'ベルリンの壁建設',7,'冷戦危機','東西分断の象徴が構築。'],
+    [162,1962,'キューバ危機',7,'冷戦危機','米ソ核対立が激化。'],
+    [163,1963,'部分的核実験禁止条約（PTBT）調印',7,'核軍縮','地下を除く核実験を禁止。'],
+    [164,1972,'SALTⅠ調印',7,'核軍縮','戦略兵器制限交渉の合意。'],
+    [165,1975,'ヘルシンキ宣言',7,'デタント','全欧安全保障協力会議（CSCE）で採択。'],
+    [166,1979,'ソ連のアフガニスタン侵攻',7,'新冷戦','デタントが崩壊し新冷戦へ。'],
+    [167,1987,'INF全廃条約調印',7,'核軍縮','史上初の核兵器全廃条約。'],
+    [168,1989,'ベルリンの壁崩壊',7,'冷戦終結','東西分断の象徴が崩壊。'],
+    [169,1989,'マルタ会談',7,'冷戦終結','冷戦終結が宣言された首脳会談。'],
+    [170,1991,'STARTⅠ調印',7,'核軍縮','戦略核弾頭数の削減で合意。'],
+    [171,1991,'ソ連解体',7,'冷戦終結','冷戦期の超大国が消滅。'],
+    [172,2010,'新START調印',7,'核軍縮','米露間の戦略核兵器削減条約。'],
+    [173,2017,'核兵器禁止条約（TPNW）採択',7,'核軍縮','国連会議で採択。'],
+    [174,2019,'INF全廃条約失効',7,'核軍縮','米露双方の離脱により失効。'],
+    [175,2021,'TPNW発効',7,'核軍縮','批准50か国に達し発効。'],
+    [176,2023,'ロシアの新START履行停止発表',7,'核軍縮','軍縮枠組みの動揺が顕在化。'],
 
-    [145,1962,'『沈黙の春』刊行',8,'農薬による生態系破壊を告発。'],
-    [146,1971,'ラムサール条約採択',8,'重要な湿地の保全条約。'],
-    [147,1972,'『成長の限界』発表',8,'ローマ・クラブによる警告。'],
-    [148,1972,'国連人間環境会議（ストックホルム会議）',8,'人間環境宣言を採択しUNEPを設立。'],
-    [149,1973,'ワシントン条約採択',8,'絶滅のおそれのある野生動植物の取引規制。'],
-    [150,1985,'ウィーン条約採択',8,'オゾン層保護の枠組み条約。'],
-    [151,1987,'ブルントラント委員会「持続可能な開発」提唱',8,'将来世代との両立理念を提示。'],
-    [152,1987,'モントリオール議定書採択',8,'オゾン層破壊物質の規制を規定。'],
-    [153,1988,'IPCC設立',8,'気候変動の科学的評価機関。'],
-    [154,1989,'バーゼル条約採択',8,'有害廃棄物の国境を越える移動を規制。'],
-    [155,1992,'地球サミット（リオ会議）',8,'気候変動枠組条約・生物多様性条約などを採択。'],
-    [156,1997,'京都議定書採択',8,'COP3で温室効果ガス削減義務を規定。'],
-    [157,2000,'カルタヘナ議定書採択',8,'遺伝子組換え生物の移動規制。'],
-    [158,2002,'ヨハネスブルグ・サミット',8,'持続可能な開発に関する世界首脳会議。'],
-    [159,2005,'京都議定書発効',8,'ロシアの批准等で発効要件を満たす。'],
-    [160,2010,'COP10（名古屋議定書・愛知目標採択）',8,'遺伝資源の利益配分などを合意。'],
-    [161,2015,'パリ協定採択',8,'COP21で気温上昇抑制目標を合意。'],
-    [162,2022,'昆明・モントリオール生物多様性枠組採択',8,'30by30目標を掲げたCOP15の成果。']
+    // 8: 世界の環境問題 (22)
+    [177,1962,'『沈黙の春』刊行',8,'環境思想','農薬による生態系破壊を告発。'],
+    [178,1971,'ラムサール条約採択',8,'自然保護','重要な湿地の保全条約。'],
+    [179,1972,'『成長の限界』発表',8,'環境思想','ローマ・クラブによる警告。'],
+    [180,1972,'国連人間環境会議（ストックホルム会議）',8,'気候・会議','人間環境宣言を採択しUNEPを設立。'],
+    [181,1973,'ワシントン条約採択',8,'自然保護','絶滅のおそれのある野生動植物の取引規制。'],
+    [182,1985,'ウィーン条約採択',8,'オゾン層','オゾン層保護の枠組み条約。'],
+    [183,1987,'ブルントラント委員会「持続可能な開発」提唱',8,'環境思想','将来世代との両立理念を提示。'],
+    [184,1987,'モントリオール議定書採択',8,'オゾン層','オゾン層破壊物質の規制を規定。'],
+    [185,1988,'IPCC設立',8,'気候・会議','気候変動の科学的評価機関。'],
+    [186,1989,'バーゼル条約採択',8,'廃棄物','有害廃棄物の国境を越える移動を規制。'],
+    [187,1992,'地球サミット（リオ会議）',8,'気候・会議','気候変動枠組条約・生物多様性条約などを採択。'],
+    [188,1997,'京都議定書採択',8,'気候・会議','COP3で温室効果ガス削減義務を規定。'],
+    [189,2000,'カルタヘナ議定書採択',8,'生物多様性','遺伝子組換え生物の移動規制。'],
+    [190,2002,'ヨハネスブルグ・サミット',8,'気候・会議','持続可能な開発に関する世界首脳会議。'],
+    [191,2005,'京都議定書発効',8,'気候・会議','ロシアの批准等で発効要件を満たす。'],
+    [192,2010,'COP10（名古屋議定書・愛知目標採択）',8,'生物多様性','遺伝資源の利益配分などを合意。'],
+    [193,2015,'パリ協定採択',8,'気候・会議','COP21で気温上昇抑制目標を合意。'],
+    [194,2016,'パリ協定発効',8,'気候・会議','温室効果ガス排出量要件を満たし発効。'],
+    [195,2022,'昆明・モントリオール生物多様性枠組採択',8,'生物多様性','30by30目標を掲げたCOP15の成果。'],
+    [196,2023,'COP28（ドバイ）成果文書採択',8,'気候・会議','再生可能エネルギー拡大等の合意。'],
+    [197,2024,'プラスチック条約政府間交渉継続',8,'廃棄物','海洋プラスチック汚染の国際枠組み議論。'],
+    [198,2025,'COP30（ブラジル・ベレン）開催',8,'気候・会議','森林保全・気候資金を巡る議論。']
   ];
 
-  const STORAGE_KEY = 'seikei_stage2_v2';
+  const STORAGE_PREFIX = 'seikei_stage3_';
   const $ = (id) => document.getElementById(id);
 
-  function loadState() {
+  function getCodeName() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      return localStorage.getItem(STORAGE_PREFIX + 'active_code') || 'default';
+    } catch (_) { return 'default'; }
+  }
+  function setCodeName(name) {
+    try { localStorage.setItem(STORAGE_PREFIX + 'active_code', name || 'default'); } catch (_) {}
+  }
+
+  function loadState(code) {
+    try {
+      const raw = localStorage.getItem(STORAGE_PREFIX + 'data_' + code);
       if (raw) {
         const p = JSON.parse(raw);
-        return { mastery: p.mastery || {}, freq: p.freq || {} };
+        const freq = Object.assign({}, p.freq || {});
+        if (Array.isArray(p.excluded)) {
+          p.excluded.forEach((id) => { freq[String(id)] = 0; });
+        }
+        return { mastery: p.mastery || {}, freq };
       }
     } catch (_) {}
     return { mastery: {}, freq: {} };
   }
 
-  const state = loadState();
+  let activeCode = getCodeName();
+  let state = loadState(activeCode);
+  let pendingFreq = null; // { id, prev, next }
+
   function saveState() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      $('saveState').textContent = 'ローカル保存済';
+      const code = ($('myCodeName').value || activeCode || 'default').trim() || 'default';
+      activeCode = code;
+      setCodeName(code);
+      localStorage.setItem(STORAGE_PREFIX + 'data_' + code, JSON.stringify({
+        mastery: state.mastery,
+        freq: state.freq,
+        updatedAt: Date.now()
+      }));
+      $('saveState').textContent = '保存済:' + code;
     } catch (_) {
       $('saveState').textContent = '保存制限中';
     }
   }
 
-  function showToast(msg, onUndo) {
+  function showToast(msg) {
     let box = document.getElementById('toastBox');
     if (!box) {
       box = document.createElement('div');
       box.id = 'toastBox';
-      box.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#0F172A;color:#fff;padding:10px 14px;border-radius:10px;display:flex;gap:10px;align-items:center;font-size:13px;max-width:92vw;';
+      box.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#0F172A;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;max-width:92vw;';
       document.body.appendChild(box);
     }
-    box.innerHTML = '';
-    const span = document.createElement('span');
-    span.textContent = msg;
-    box.appendChild(span);
-    if (typeof onUndo === 'function') {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.textContent = '元に戻す';
-      btn.style.cssText = 'background:#2563EB;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-weight:700;cursor:pointer;';
-      btn.addEventListener('click', () => { onUndo(); box.remove(); });
-      box.appendChild(btn);
-    }
+    box.textContent = msg;
     clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => { if (box.parentNode) box.remove(); }, 4500);
-  }
-
-  function exportMyCode() {
-    const payload = JSON.stringify({ v: 1, mastery: state.mastery, freq: state.freq });
-    return 'SEIKEI5:' + btoa(unescape(encodeURIComponent(payload)));
-  }
-
-  function importMyCode(code) {
-    const raw = String(code || '').trim().replace(/^SEIKEI5:/, '');
-    const json = decodeURIComponent(escape(atob(raw)));
-    const parsed = JSON.parse(json);
-    state.mastery = parsed.mastery || {};
-    state.freq = parsed.freq || {};
-    saveState();
+    showToast._t = setTimeout(() => { if (box.parentNode) box.remove(); }, 3200);
   }
 
   const getFreq = (id) => {
@@ -411,9 +481,29 @@
     return pool[pool.length - 1];
   }
 
+  // O(1) 事前キャッシュ
+  const byId = new Map(Q.map((it) => [it[0], it]));
+  const searchCache = new Map(Q.map((it) => [
+    it[0], (it[1] + ' ' + it[2] + ' ' + it[4] + ' ' + it[5] + ' ' + CATS[it[3]]).toLowerCase()
+  ]));
+
   const revealed = new Set();
   let fcPool = [], fcCur = null, fcAnsShown = false, rsLimit = 40;
   let quizItems = [], selected = [], qTotal = 0, qOk = 0;
+
+  function renderPendingBanner() {
+    const note = $('fcPendingNote');
+    if (!fcCur || !pendingFreq || pendingFreq.id !== fcCur[0]) {
+      note.classList.add('hidden');
+      return;
+    }
+    note.classList.remove('hidden');
+    if (pendingFreq.next === 0) {
+      $('fcPendingText').textContent = '次回から除外：「出題しない」に設定済み';
+    } else {
+      $('fcPendingText').textContent = '次回から反映：' + FREQ_LABELS[pendingFreq.next];
+    }
+  }
 
   function showTab(name) {
     $('viewHome').classList.toggle('hidden', name !== 'home');
@@ -427,24 +517,27 @@
   }
 
   function renderFc(fixedItem) {
+    pendingFreq = null;
     const active = fcPool.filter((it) => getFreq(it[0]) !== 0);
-    if (!active.length) {
+    if (!active.length && !fixedItem) {
       fcCur = null;
       $('fcMeta').textContent = '出題対象がありません（頻度設定を見直してください）';
       $('fcEvent').textContent = '—';
       $('fcBack').classList.add('hidden');
+      renderPendingBanner();
       return;
     }
     fcCur = fixedItem || weightedPick(active);
     const lv = Number(state.mastery[String(fcCur[0])]) || 0;
-    $('fcMeta').textContent = CATS[fcCur[3]] + ' / Lv.' + lv;
+    $('fcMeta').textContent = CATS[fcCur[3]] + ' / ' + fcCur[4] + ' / Lv.' + lv;
     $('fcFreqBtn').textContent = '頻度:' + FREQ_LABELS[getFreq(fcCur[0])];
     $('fcEvent').textContent = fcCur[2];
     $('fcYear').textContent = fcCur[1] + '年';
-    $('fcDesc').textContent = fcCur[4];
+    $('fcDesc').textContent = fcCur[5];
     fcAnsShown = false;
     $('fcBack').classList.add('hidden');
     $('fcBox').classList.remove('hidden');
+    renderPendingBanner();
   }
 
   function buildQuiz() {
@@ -452,9 +545,13 @@
     $('quizResult').textContent = '';
     const active = Q.filter((it) => getFreq(it[0]) !== 0);
     const pool = active.length >= 4 ? active : Q.slice();
+    const seed = weightedPick(pool);
+    const sameSub = pool.filter((it) => it[4] === seed[4] && it[1] !== seed[1]);
+    const candidates = sameSub.length >= 3 ? [seed].concat(sameSub) : pool;
+
     const picked = [];
     const years = new Set();
-    const guard = pool.slice();
+    const guard = candidates.slice();
     while (guard.length && picked.length < 4) {
       const it = weightedPick(guard);
       guard.splice(guard.indexOf(it), 1);
@@ -469,14 +566,14 @@
       const ord = selected.indexOf(it[0]);
       const cls = ord !== -1 ? 'tl-item sel' : 'tl-item';
       const prefix = ord !== -1 ? '[' + (ord + 1) + '] ' : '[ ] ';
-      return '<button type="button" class="' + cls + '" data-id="' + it[0] + '">' + prefix + it[2] + '</button>';
+      return '<button type="button" class="' + cls + '" data-id="' + it[0] + '">' + prefix + it[2] + ' <span class="badge badge-sub">' + it[4] + '</span></button>';
     }).join('');
     $('submitQuizBtn').disabled = selected.length !== 4;
   }
 
   function renderList() {
     const kw = $('rsSearch').value.trim().toLowerCase();
-    const filtered = Q.filter((it) => !kw || (it[1] + ' ' + it[2] + ' ' + it[4] + ' ' + CATS[it[3]]).toLowerCase().includes(kw))
+    const filtered = Q.filter((it) => !kw || searchCache.get(it[0]).includes(kw))
       .sort((a, b) => a[1] - b[1]);
     $('rsCount').textContent = filtered.length;
     const slice = filtered.slice(0, rsLimit);
@@ -485,7 +582,8 @@
       const f = getFreq(it[0]);
       return '<div class="rs-row"><div class="row-between"><span class="' + cls + '" data-rs="' + it[0] + '">' + it[1] + '年</span>'
         + '<button type="button" class="secondary" data-freq="' + it[0] + '">頻度:' + FREQ_LABELS[f] + '</button></div>'
-        + '<div style="font-weight:700;margin-top:4px;">' + it[2] + '</div><div class="meta">' + CATS[it[3]] + ' / ' + it[4] + '</div></div>';
+        + '<div style="font-weight:700;margin-top:4px;">' + it[2] + ' <span class="badge badge-sub">' + it[4] + '</span></div>'
+        + '<div class="meta">' + CATS[it[3]] + ' / ' + it[5] + '</div></div>';
     }).join('');
     if (slice.length < filtered.length) {
       html += '<button type="button" class="secondary" style="width:100%;padding:10px;" data-more="1">さらに表示（残り ' + (filtered.length - slice.length) + ' 問）</button>';
@@ -493,9 +591,15 @@
     $('rsContainer').innerHTML = html || '<div class="meta">該当する問題がありません。</div>';
   }
 
+  // 初期化
+  if (/Line\//i.test(navigator.userAgent)) $('lineBanner').classList.remove('hidden');
+  $('closeLineBar').addEventListener('click', () => $('lineBanner').classList.add('hidden'));
+  $('myCodeName').value = activeCode;
+  $('saveState').textContent = '保存済:' + activeCode;
   $('qCount').textContent = Q.length;
+
   $('catSelect').innerHTML = '<option value="all">全9分野（' + Q.length + '問）</option>' +
-    CATS.map((c, i) => '<option value="' + i + '">' + c + '（18問）</option>').join('');
+    CATS.map((c, i) => '<option value="' + i + '">' + c + '（22問）</option>').join('');
 
   $('tabHome').addEventListener('click', () => showTab('home'));
   $('tabQuiz').addEventListener('click', () => showTab('quiz'));
@@ -507,23 +611,36 @@
     renderFc();
   });
 
+  // 案1：カード上では保留して表示を維持し、次の問題へ進むときに反映
   $('fcFreqBtn').addEventListener('click', () => {
     if (!fcCur) return;
-    const target = fcCur;
-    const id = target[0];
-    const prev = getFreq(id);
-    const next = (prev + 1) % 4;
-    state.freq[String(id)] = next;
+    const id = fcCur[0];
+    const curFreq = pendingFreq && pendingFreq.id === id ? pendingFreq.next : getFreq(id);
+    const prevFreq = pendingFreq && pendingFreq.id === id ? pendingFreq.prev : getFreq(id);
+    const idx = FREQ_ORDER.indexOf(curFreq);
+    const nextFreq = FREQ_ORDER[(idx + 1) % FREQ_ORDER.length];
+
+    pendingFreq = { id, prev: prevFreq, next: nextFreq };
+    state.freq[String(id)] = nextFreq;
     saveState();
-    $('fcFreqBtn').textContent = '頻度:' + FREQ_LABELS[next];
-    if (next === 0) {
-      showToast('「出題しない」に設定しました', () => {
-        state.freq[String(id)] = prev;
-        saveState();
-        renderFc(target);
-      });
-      renderFc();
-    }
+    $('fcFreqBtn').textContent = '頻度:' + FREQ_LABELS[nextFreq];
+    renderPendingBanner();
+  });
+
+  $('fcUndoPendingBtn').addEventListener('click', () => {
+    if (!pendingFreq || !fcCur || pendingFreq.id !== fcCur[0]) return;
+    const prev = pendingFreq.prev;
+    state.freq[String(fcCur[0])] = prev;
+    pendingFreq = null;
+    saveState();
+    $('fcFreqBtn').textContent = '頻度:' + FREQ_LABELS[prev];
+    renderPendingBanner();
+    showToast('元の頻度（' + FREQ_LABELS[prev] + '）に戻しました');
+  });
+
+  $('nextFcBtn').addEventListener('click', () => {
+    if (!fcPool.length) return;
+    renderFc();
   });
 
   $('toggleAnsBtn').addEventListener('click', () => {
@@ -540,7 +657,14 @@
   });
 
   $('exportBtn').addEventListener('click', () => {
-    const code = exportMyCode();
+    const payload = JSON.stringify({
+      v: 2,
+      code: ($('myCodeName').value || activeCode || 'default').trim(),
+      mastery: state.mastery,
+      freq: state.freq,
+      updatedAt: Date.now()
+    });
+    const code = 'SEIKEI5:' + btoa(unescape(encodeURIComponent(payload)));
     $('codeBox').value = code;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(code).catch(() => {});
@@ -550,9 +674,18 @@
 
   $('importBtn').addEventListener('click', () => {
     try {
-      importMyCode($('codeBox').value);
-      showToast('記録を復元しました');
+      const raw = String($('codeBox').value || '').trim().replace(/^SEIKEI5:/, '');
+      const parsed = JSON.parse(decodeURIComponent(escape(atob(raw))));
+      const freq = Object.assign({}, parsed.freq || {});
+      if (Array.isArray(parsed.excluded)) {
+        parsed.excluded.forEach((id) => { freq[String(id)] = 0; });
+      }
+      state = { mastery: parsed.mastery || {}, freq };
+      if (parsed.code) $('myCodeName').value = parsed.code;
+      saveState();
+      pendingFreq = null;
       if (fcCur) renderFc(fcCur);
+      showToast('記録を復元しました');
     } catch (_) {
       showToast('コードの形式が正しくありません');
     }
@@ -576,7 +709,7 @@
     $('quizScore').textContent = qOk + '/' + qTotal;
     $('quizResult').textContent = (ok ? '正解！ ' : '不正解。 ') +
       answer.map((id) => {
-        const it = Q.find((x) => x[0] === id);
+        const it = byId.get(id);
         return it[1] + '年:' + it[2];
       }).join(' → ');
   });
@@ -593,7 +726,8 @@
     const freqBtn = e.target.closest('[data-freq]');
     if (freqBtn) {
       const id = Number(freqBtn.dataset.freq);
-      state.freq[String(id)] = (getFreq(id) + 1) % 4;
+      const idx = FREQ_ORDER.indexOf(getFreq(id));
+      state.freq[String(id)] = FREQ_ORDER[(idx + 1) % FREQ_ORDER.length];
       saveState();
       renderList();
       return;
